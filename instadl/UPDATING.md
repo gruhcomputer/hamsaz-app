@@ -90,7 +90,7 @@ https://gruhcomputer.github.io/hamsaz-app/instadl/
   "id": "hamsaz",
   "package": "ir.amgroup.hamsaz",
   "title": "هم‌ساز",
-  "pitch": "۳۰۰ پرسش گفت‌وگو برای پیش از ازدواج",
+  "pitch": "۵۶ پرسش برای گفت‌وگوی پیش از ازدواج",
   "accent": "#6C4DF6",
   "image": "https://gruhcomputer.github.io/hamsaz-app/instadl/assets/promo/hamsaz.png",
   "enabled": true
