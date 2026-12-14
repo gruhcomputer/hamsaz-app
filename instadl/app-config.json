@@ -1,8 +1,8 @@
 {
   "update": {
-    "latestVersionCode": 1,
+    "latestVersionCode": 11,
     "latestVersionName": "1.0.0",
-    "minSupportedVersionCode": 0,
+    "minSupportedVersion": "0.0.0",
     "message": null
   },
   "graphqlDocId": null,

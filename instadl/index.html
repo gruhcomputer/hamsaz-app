@@ -143,7 +143,7 @@
   <h2>نسخهٔ برنامه</h2>
   <div class="grid2">
     <div>
-      <label>آخرین نسخه — شمارهٔ ساخت (versionCode)</label>
+      <label>آخرین نسخه — شمارهٔ بیلد (مثلاً 11)</label>
       <input id="vcode" type="number" class="ltr" oninput="renderLive()">
     </div>
     <div>
@@ -151,12 +151,13 @@
       <input id="vname" class="ltr" oninput="renderLive()">
     </div>
   </div>
-  <label>کمترین نسخهٔ پشتیبانی‌شده — پایین‌تر از این «بروزرسانی اجباری» می‌بیند</label>
-  <input id="vmin" type="number" class="ltr" style="max-width:200px" oninput="renderLive()">
+  <label>حداقل نسخه (بروزرسانی اجباری)</label>
+  <input id="vmin" inputmode="decimal" placeholder="0.0.0" class="ltr" style="max-width:200px" oninput="renderLive()">
   <div class="note">
-    این عدد را <strong>فقط وقتی</strong> بالا ببرید که نسخهٔ قدیمی واقعاً از کار
-    افتاده باشد. کاربری که همان لحظه به بازار دسترسی ندارد، با این کار اپی در
-    دستش می‌ماند که خودش کار می‌کرد.
+    هر گوشی با نسخه‌ای پایین‌تر از این، تا بروزرسانی از کافه‌بازار نمی‌تواند از
+    برنامه استفاده کند. <span class="ltr">0.0.0</span> یعنی هیچ‌کس مجبور نیست.
+    اول نسخهٔ تازه را در بازار منتشر کنید و بعد این عدد را بالا ببرید.
+    این عدد نمی‌تواند از «آخرین نسخه» بزرگ‌تر باشد.
   </div>
   <label>پیام اختیاری همراه بروزرسانی (خالی = جملهٔ پیش‌فرض)</label>
   <textarea id="vmsg" rows="2" oninput="renderLive()"></textarea>
@@ -333,7 +334,7 @@ document.addEventListener('keydown', function(e){
 // expects. Shape documented in UPDATING.md next to this page.
 // ---------------------------------------------------------------------------
 var state = {
-  update: { latestVersionCode: 1, latestVersionName: '1.0.0', minSupportedVersionCode: 0, message: null },
+  update: { latestVersionCode: 1, latestVersionName: '1.0.0', minSupportedVersion: '0.0.0', message: null },
   graphqlDocId: null,
   promo: { version: 1, rotateSeconds: 9, apps: [] }
 };
@@ -412,9 +413,25 @@ function fillFields(){
   document.getElementById('rotate').value = state.promo.rotateSeconds;
   document.getElementById('vcode').value  = state.update.latestVersionCode;
   document.getElementById('vname').value  = state.update.latestVersionName || '';
-  document.getElementById('vmin').value   = state.update.minSupportedVersionCode || 0;
+  document.getElementById('vmin').value   = state.update.minSupportedVersion || '0.0.0';
   document.getElementById('vmsg').value   = state.update.message || '';
   document.getElementById('docid').value  = state.graphqlDocId || '';
+}
+
+function latinDigits(v){
+  return v.trim()
+    .replace(/[۰-۹]/g, function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); })
+    .replace(/[٫\/]/g, '.');
+}
+
+function versionError(){
+  var min = state.update.minSupportedVersion, last = state.update.latestVersionName;
+  if (!/^\d+\.\d+\.\d+$/.test(min)) return 'حداقل نسخه باید سه بخش داشته باشد، مثل 1.0.0';
+  var a = min.split('.'), b = (last || '').split('.');
+  if (b.length === 3) for (var i = 0; i < 3; i++) {
+    if (+a[i] !== +b[i]) return +a[i] > +b[i] ? 'حداقل نسخه از آخرین نسخه بزرگ‌تر است' : '';
+  }
+  return '';
 }
 
 function readFields(){
@@ -423,8 +440,8 @@ function readFields(){
   var vc = parseInt(document.getElementById('vcode').value,10);
   state.update.latestVersionCode = isNaN(vc) ? 1 : vc;
   state.update.latestVersionName = document.getElementById('vname').value.trim();
-  var vm = parseInt(document.getElementById('vmin').value,10);
-  state.update.minSupportedVersionCode = isNaN(vm) ? 0 : vm;
+  state.update.minSupportedVersion = latinDigits(document.getElementById('vmin').value) || '0.0.0';
+  delete state.update.minSupportedVersionCode;
   var m = document.getElementById('vmsg').value.trim();
   state.update.message = m === '' ? null : m;
   var d = document.getElementById('docid').value.trim();
@@ -596,6 +613,9 @@ async function saveToGithub(){
   var t = token();
   var btn = document.getElementById('pubBtn');
   if (!t) { msg('pubMsg','اول توکن را بچسبانید.',false); return; }
+  readFields();
+  var bad = versionError();
+  if (bad) { msg('pubMsg', bad, false); return; }
 
   btn.disabled = true;
   msg('pubMsg','در حال ذخیره…',true);
